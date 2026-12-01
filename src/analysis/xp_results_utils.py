@@ -14,6 +14,8 @@ from src.models.torch_models.ob_datasets import OrderBookDataset
 from src.euphemia.order_books import *
 from src.euphemia.solvers import *
 
+from matplotlib.patches import Circle, Ellipse, FancyArrow, Rectangle, Polygon, FancyArrowPatch
+
 def cmap():
     c = 40
     red = np.concatenate([np.linspace(0, 1, c), np.linspace(1, 0.5,100-c)[1:], [0]])
@@ -541,11 +543,12 @@ def retrieve_betas(IDs, OBs, country, dataset, folder, N_VAL):
     return betas
         
 def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset,
-                     folder, params, betas_to_plot=[0, 0.5, 1], labels=[]):
+                     folder, params, betas_to_plot=[0, 0.5, 1], labels=[],
+                     step=0):
     """
     Plot forecasts and real labels for several values of beta
     """
-    fig, axes = plt.subplots(2, figsize=(19.2/2, 10.8), sharex=True,
+    fig, axes = plt.subplots(2, figsize=(1.5*19.2/2, 10.8), sharex=True,
                              gridspec_kw={"hspace": 0.0})
     ax = axes[0]
     
@@ -572,6 +575,10 @@ def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset
     
     #### Plot data
     cmap = plt.get_cmap("RdYlGn")
+    if step == 1:
+        betas_to_plot = []
+    if step == 2:
+        betas_to_plot = [0.0]
     for j, (i, beta) in enumerate(zip(inds, betas_to_plot)):
         #color_index = (j + 1) / (len(betas_to_plot) + 1)
         color_index = (j ) / (len(betas_to_plot))
@@ -612,7 +619,7 @@ def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset
     ylim = 66
     if labels != []:
         ylim = 50
-    ax.set_ylim([0, ylim])    
+    ax.set_ylim([0, 50])    
 
     ## Ticks
     ax.tick_params(which="both", axis="both", labelsize=params["fontsize_labels"])
@@ -624,10 +631,10 @@ def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset
     
     if labels != []:
         ax.legend(fontsize=params["fontsize_labels"]*0.9, loc='upper left',
-                  bbox_to_anchor=(.81, 1), framealpha=1)
+                  bbox_to_anchor=(0.9, 1.14), framealpha=1)
     else:
         ax.legend(fontsize=params["fontsize_labels"]*0.9, loc='upper left',
-                  bbox_to_anchor=(0.01, 1), framealpha=1)
+                  bbox_to_anchor=(1, 1.15), framealpha=1)
 
     ## Title
     ax.set_title("Price forecasts and real price", fontsize=params["fontsize"])    
@@ -650,18 +657,19 @@ def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset
     axv.plot(xindices, rload.reshape(-1),
              label="\\begin{align*} & \mbox{Residual} \\\ & \\mbox{Load} \\end{align*}",
              linewidth=4)    
-
+    
+    
     ## General settings
     axv.set_ylim([-40, 22])
     if labels != []:
         axv.legend(fontsize=params["fontsize_labels"], loc='upper left',
-                   bbox_to_anchor=(0.81, 1), framealpha=1)        
+                   bbox_to_anchor=(0.9, 1), framealpha=1)        
     else:
         axv.legend(fontsize=params["fontsize_labels"], loc='upper left',
                    bbox_to_anchor=(0.01, 1), framealpha=1)
         
     axv.grid("on", axis="both", which="major")
-
+    
     if labels == []:
         axv.set_title("Fundamental Variables", fontsize=params["fontsize"], y=0.01)
 
@@ -679,20 +687,33 @@ def plot_predictions(predictions, real_prices, IDs, OBs, N_VAL, country, dataset
     ax.xaxis.set_major_formatter(MyFormatter())
 
     # Set y locators
-    ax.set_yticks(range(0, 70, 20))
+    ax.set_yticks(range(0, 50, 20))
     axv.set_yticks(range(-40, 30, 20))    
     
 
+    # plot the 0 deviation line
+    axv.plot([datetime.datetime(2019, 10, 11, 0),datetime.datetime(2019, 10, 12,8)],
+              [0, 0], linewidth=5, linestyle="--", color="k")
+
     # Plot vertical lines
-    dates_to_plot = [
-        datetime.datetime(2019, 10, 12, 2),
-        datetime.datetime(2019, 10, 11, 23),
-        datetime.datetime(2019, 10, 11, 1),
-    datetime.datetime(2019, 10, 11, 4)]
-    for date in dates_to_plot:
-        for a in [ax, axv]:
-            a.axvline(date, color="k", linestyle="--", linewidth=4)
+    if step >= 2:
+        d1 = datetime.datetime(2019, 10, 11, 1)
+        d2 = datetime.datetime(2019, 10, 11, 5)
+        y1 = 4
+        y2 = 26
+        color = "gray"
+        ax.add_patch(Rectangle((d1, y1), d2 - d1, y2 - y1, facecolor="gray",
+                               alpha=0.25, edgecolor="orange", linewidth=5))
     
+        
+        d1 = datetime.datetime(2019, 10, 11, 23)
+        d2 = datetime.datetime(2019, 10, 12, 5)
+        y1 = 1
+        y2 = 30
+        ax.add_patch(Rectangle((d1, y1), d2 - d1, y2 - y1, facecolor="gray",
+                               alpha=0.25, edgecolor="orange", linewidth=5))
+    
+
 def predict_order_book(IDs, OBs, N_VAL, country, dataset, dt, folder, params):
     """
     Load the models of the given IDs and predict order books

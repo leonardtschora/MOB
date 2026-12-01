@@ -1,4 +1,3 @@
-%load aimport
 import itertools, pandas, numpy as np, datetime, matplotlib.pyplot as plt, time
 import matplotlib
 
@@ -9,6 +8,7 @@ import src.models.parallel_scikit as ps
 from src.analysis.utils import *
 from src.analysis.xp_results_utils import *
 
+%load aimport
 %autoreload 1
 %aimport src.analysis.xp_results_utils
 
@@ -166,17 +166,35 @@ with matplotlib.rc_context({ "text.usetex" : True,
         betas_to_plot=[0,  0.5,  1])
     plt.show()
 
-with matplotlib.rc_context({ "text.usetex" : True,
-                             "text.latex.preamble" : r"\usepackage[bitstream-charter]{mathdesign} \usepackage[T1]{fontenc} \usepackage{mathtools}",
-                             "font.family" : ""}):
-    plt.close("all")
-    params = {"fontsize_labels" : 20, "fontsize" : 35}
-    plot_predictions(
-        predicted_prices['20'][0], real_prices['20'][0], PARAMS["IDs"], 20,
-        PARAMS["N_VAL"],"BE","Bruges", PARAMS["tboard"], params,
-        betas_to_plot=[0,  0.5,  1], labels=["$DNN$", "$DO$", "$DNN + DO$"])
-    plt.show()    
+##############################
+figure_path = os.path.join("/home/leonard/Documents/DSAA", "figures")
+if not os.path.exists(figure_path):
+    os.makedirs(figure_path)
 
+configs = [
+    {"name" : "_1", "step" : 1},
+    {"name" : "_2", "step" : 2},
+    {"name" : "_3", "step" : 3}]
+
+for config in configs:
+    with matplotlib.rc_context({ "text.usetex" : True,
+                                 "text.latex.preamble" : r"\usepackage[bitstream-charter]{mathdesign} \usepackage[T1]{fontenc} \usepackage{mathtools}",
+                                 "font.family" : ""}):
+        plt.close("all")
+        params = {"fontsize_labels" : 20, "fontsize" : 35}
+        step = config["step"]
+        name = config["name"]    
+        plot_predictions(
+            predicted_prices['20'][0], real_prices['20'][0], PARAMS["IDs"], 20,
+            PARAMS["N_VAL"],"BE","Bruges", PARAMS["tboard"], params,
+            betas_to_plot=[0,  0.5,  1], labels=["$DNN$", "$DO$", "$DNN + DO$"],
+            step=step)
+        plt.savefig(os.path.join(figure_path, f"predictions{name}.png"),
+                    bbox_inches='tight', pad_inches=0)
+
+
+    
+##############################
 PARAMS = OB_PARAMS
 dt = datetime.datetime(2019, 10, 12, 1)
 OBs = predict_order_book(PARAMS["IDs"], 20, PARAMS["N_VAL"], "BE", "Bruges",
